@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WordNaija — Guess the Word</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #0B1F1A;
+    --bg-elevated: #0F2921;
+    --parchment: #F4E9D8;
+    --gold: #E8A33D;
+    --terracotta: #C1443C;
+    --teal: #5A9B8E;
+    --line: rgba(244, 233, 216, 0.12);
+    --muted: rgba(244, 233, 216, 0.55);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(232, 163, 61, 0.06), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(90, 155, 142, 0.08), transparent 45%);
+    color: var(--parchment);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+
+  .header {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .logo {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 26px;
+    letter-spacing: -0.02em;
+  }
+  .logo span { color: var(--gold); }
+
+  .stats {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.4;
+  }
+  .stats b { color: var(--parchment); font-weight: 600; }
+
+  .controls {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    gap: 8px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+
+  .select-group {
+    flex: 1;
+    min-width: 130px;
+  }
+
+  .select-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  select {
+    width: 100%;
+    background: var(--bg-elevated);
+    border: 1px solid var(--line);
+    color: var(--parchment);
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23F4E9D8' fill-opacity='0.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+  select:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+  .hint-bar {
+    width: 100%;
+    max-width: 480px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 20px;
+  }
+  .hint-bar .cat-tag {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: rgba(232, 163, 61, 0.15);
+    color: var(--gold);
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .hint-bar .hint-text { color: var(--muted); flex: 1; transition: color 0.3s ease; }
+  .hint-bar .hint-text.bonus { color: var(--gold); }
+
+  .refresh-btn {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--parchment);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease, transform 0.3s ease, border-color 0.15s ease;
+  }
+  .refresh-btn:hover { background: rgba(232, 163, 61, 0.12); border-color: var(--gold); }
+  .refresh-btn:active svg { transform: rotate(180deg); }
+  .refresh-btn svg { width: 15px; height: 15px; transition: transform 0.3s ease; }
+  .refresh-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  #board {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tile-gap, 6px);
+    margin-bottom: 24px;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .row {
+    display: flex;
+    gap: var(--tile-gap, 6px);
+    justify-content: center;
+  }
+
+  .tile {
+    width: var(--tile-size, 46px);
+    height: var(--tile-size, 46px);
+    border: 2px solid var(--line);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: var(--tile-font, 20px);
+    text-transform: uppercase;
+    background: transparent;
+    transition: border-color 0.15s ease, transform 0.1s ease;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .tile.filled {
+    border-color: rgba(244, 233, 216, 0.35);
+    animation: pop 0.1s ease;
+  }
+  @keyframes pop {
+    0% { transform: scale(0.9); }
+    100% { transform: scale(1); }
+  }
+
+  .tile.flip {
+    animation: flipTile 0.55s ease forwards;
+  }
+  @keyframes flipTile {
+    0% { transform: rotateX(0deg); }
+    45% { transform: rotateX(90deg); }
+    55% { transform: rotateX(90deg); }
+    100% { transform: rotateX(0deg); }
+  }
+
+  .tile.dye-stagger {
+    /* adire-style ink spread on reveal, staggered per tile via inline delay */
+  }
+
+  .tile.correct { background: var(--gold); border-color: var(--gold); color: #241705; }
+  .tile.present { background: var(--teal); border-color: var(--teal); color: #08221d; }
+  .tile.absent { background: var(--terracotta); border-color: var(--terracotta); color: #2b0a08; opacity: 0.85; }
+
+  #keyboard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    max-width: 480px;
+  }
+  .krow {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+  }
+  .key {
+    background: var(--bg-elevated);
+    border: 1px solid var(--line);
+    color: var(--parchment);
+    border-radius: 6px;
+    padding: 12px 0;
+    flex: 1;
+    min-width: 0;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.05s ease;
+    text-transform: uppercase;
+  }
+  .key:active { transform: scale(0.94); }
+  .key.wide { flex: 1.6; font-size: 11px; }
+  .key.correct { background: var(--gold); color: #241705; border-color: var(--gold); }
+  .key.present { background: var(--teal); color: #08221d; border-color: var(--teal); }
+  .key.absent { background: rgba(193, 68, 60, 0.35); border-color: rgba(193, 68, 60, 0.35); color: rgba(244,233,216,0.4); }
+  .key:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  .message {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--parchment);
+    color: var(--bg);
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 10;
+    white-space: nowrap;
+  }
+  .message.show { opacity: 1; transform: translateX(-50%) translateY(4px); }
+
+  .action-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+    display: none;
+  }
+  .action-row.show { display: flex; }
+
+  .new-game-btn {
+    background: var(--gold);
+    color: #241705;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .new-game-btn:hover { filter: brightness(1.08); }
+
+  .see-answer-btn {
+    background: transparent;
+    color: var(--parchment);
+    border: 1px solid var(--line);
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    display: none;
+  }
+  .see-answer-btn.show { display: inline-block; }
+  .see-answer-btn:hover { border-color: var(--terracotta); color: var(--terracotta); }
+
+  .reveal-word {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 14px;
+    display: none;
+    text-align: center;
+  }
+  .reveal-word.show { display: block; }
+  .reveal-word b { color: var(--gold); font-family: 'Space Grotesk', sans-serif; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile.flip, .tile.filled { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">Word<span>Naija</span></div>
+  <div class="stats">
+    Streak: <b id="streakVal">0</b><br/>
+    Played: <b id="playedVal">0</b>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="select-group">
+    <label class="select-label" for="difficulty">Difficulty</label>
+    <select id="difficulty">
+      <option value="easy">Easy</option>
+      <option value="medium" selected>Medium</option>
+      <option value="hard">Hard</option>
+    </select>
+  </div>
+  <div class="select-group">
+    <label class="select-label" for="lengthFilter">Word length</label>
+    <select id="lengthFilter">
+      <option value="any">Any (4-7+)</option>
+      <option value="4">4 letters</option>
+      <option value="5">5 letters</option>
+      <option value="6">6 letters</option>
+      <option value="7">7+ letters</option>
+    </select>
+  </div>
+</div>
+
+<div class="hint-bar">
+  <span class="cat-tag" id="catTag">—</span>
+  <span class="hint-text" id="hintText">Loading a word for you...</span>
+  <button class="refresh-btn" id="refreshBtn" title="Get a new word" aria-label="Get a new word">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M23 4v6h-6"></path>
+      <path d="M1 20v-6h6"></path>
+      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+    </svg>
+  </button>
+</div>
+
+<div id="board"></div>
+
+<div id="keyboard"></div>
+
+<div class="action-row" id="actionRow">
+  <button class="new-game-btn" id="newGameBtn">Play Again</button>
+  <button class="see-answer-btn" id="seeAnswerBtn">See Answer</button>
+</div>
+<div class="reveal-word" id="revealWord"></div>
+
+<div class="message" id="message"></div>
+
+<script>
+// WordNaija — Expanded word bank (hundreds of words)
+// Categories: Naija, Food, Football, Philosophy, Psychology, Economics, Journalism, Tech, General, Personal
+
+const WORD_BANK = {
+  easy: [
+    // Naija - everyday (4-5 letters)
+    { word: "JOLLOF", hint: "That rice everyone fights over", category: "Naija" },
+    { word: "LAGOS", hint: "Nigeria's biggest city, never sleeps", category: "Naija" },
+    { word: "NAIRA", hint: "What's in your wallet (or not)", category: "Naija" },
+    { word: "DANFO", hint: "Yellow bus, Lagos style", category: "Naija" },
+    { word: "OKADA", hint: "Two wheels, one prayer", category: "Naija" },
+    { word: "GARRI", hint: "Soak am with cold water", category: "Naija" },
+    { word: "ABUJA", hint: "Nigeria's capital city", category: "Naija" },
+    { word: "SUYA", hint: "Spicy meat by the roadside", category: "Naija" },
+    { word: "KANO", hint: "Ancient city in the north", category: "Naija" },
+    { word: "IJEBU", hint: "Garri type known for being sharp", category: "Naija" },
+    { word: "BENIN", hint: "State known for its ancient kingdom", category: "Naija" },
+    { word: "IGBO", hint: "One of Nigeria's major ethnic groups", category: "Naija" },
+    { word: "HAUSA", hint: "One of Nigeria's major ethnic groups", category: "Naija" },
+    { word: "YORUBA", hint: "One of Nigeria's major ethnic groups", category: "Naija" },
+    { word: "AGBADA", hint: "Flowing traditional gown for men", category: "Naija" },
+    { word: "GELE", hint: "Elaborate head wrap for special events", category: "Naija" },
+    { word: "BUKA", hint: "Local food joint, short form", category: "Naija" },
+    { word: "KEKE", hint: "Tricycle taxi, orange or yellow", category: "Naija" },
+    { word: "NEPA", hint: "Old name for the power company", category: "Naija" },
+    // Food (4-5 letters)
+    { word: "BEANS", hint: "Goes well with plantain", category: "Food" },
+    { word: "MANGO", hint: "Sweet fruit, messy to eat", category: "Food" },
+    { word: "BREAD", hint: "Agege special", category: "Food" },
+    { word: "RICE", hint: "Sunday staple on most tables", category: "Food" },
+    { word: "YAMS", hint: "Boiled, fried, or pounded — a Naija staple", category: "Food" },
+    { word: "STEW", hint: "Tomato-based, goes with rice", category: "Food" },
+    { word: "OKRO", hint: "Slippery soup vegetable", category: "Food" },
+    { word: "FISH", hint: "Comes fried, smoked, or in soup", category: "Food" },
+    { word: "MILK", hint: "White drink, good with cereal", category: "Food" },
+    { word: "SALT", hint: "Kitchen seasoning, white grains", category: "Food" },
+    { word: "SPICE", hint: "Adds heat or flavor to a dish", category: "Food" },
+    { word: "SNACK", hint: "Small bite between meals", category: "Food" },
+    { word: "JUICE", hint: "Squeezed fruit drink", category: "Food" },
+    { word: "ONION", hint: "Makes you cry while cutting it", category: "Food" },
+    { word: "PEPPER", hint: "Naija food is never complete without this", category: "Food" },
+    // Football (4-6 letters)
+    { word: "GOAL", hint: "What every striker wants to score", category: "Football" },
+    { word: "BALL", hint: "Round object, kicked not thrown", category: "Football" },
+    { word: "KICK", hint: "What you do to a football", category: "Football" },
+    { word: "TEAM", hint: "Eleven players on the same side", category: "Football" },
+    { word: "COACH", hint: "Barks instructions from the sideline", category: "Football" },
+    { word: "PITCH", hint: "The field where football is played", category: "Football" },
+    { word: "JERSEY", hint: "The shirt with your favorite player's name", category: "Football" },
+    // General (4-5 letters)
+    { word: "WATER", hint: "H2O, plain and simple", category: "General" },
+    { word: "MUSIC", hint: "Afrobeats runs the world now", category: "General" },
+    { word: "PHONE", hint: "You're probably reading this on one", category: "General" },
+    { word: "HOUSE", hint: "Where you lay your head", category: "General" },
+    { word: "SMILE", hint: "Free and contagious", category: "General" },
+    { word: "TABLE", hint: "Four legs, no running", category: "General" },
+    { word: "CLOCK", hint: "Tick tock, never stops", category: "General" },
+    { word: "RADIO", hint: "Jid's whole career, basically", category: "General" },
+    { word: "MONEY", hint: "Everybody wants more of this", category: "General" },
+    { word: "CHAIR", hint: "You're probably sitting on one now", category: "General" },
+    { word: "LIGHT", hint: "Switch it on when it's dark", category: "General" },
+    { word: "NIGHT", hint: "When the sun goes down", category: "General" },
+    { word: "DREAM", hint: "What happens when you sleep", category: "General" },
+    { word: "FRIEND", hint: "Someone who has your back", category: "General" },
+    { word: "FAMILY", hint: "Blood or chosen, they're your people", category: "General" },
+    { word: "MARKET", hint: "Where buying and selling happens", category: "General" },
+    { word: "SCHOOL", hint: "Where you go to learn", category: "General" },
+    { word: "CHURCH", hint: "Sunday morning destination for many", category: "General" },
+    { word: "MOSQUE", hint: "Place of Islamic worship", category: "General" },
+    { word: "GARDEN", hint: "Where flowers and plants grow", category: "General" },
+    { word: "BEACH", hint: "Sand meets sea", category: "General" },
+    { word: "RIVER", hint: "Flowing body of water", category: "General" },
+    { word: "STORM", hint: "Heavy rain with wind and thunder", category: "General" },
+    { word: "PLANE", hint: "Flies you across the sky", category: "General" },
+    { word: "TRAIN", hint: "Runs on tracks, not roads", category: "General" },
+    { word: "PARTY", hint: "Music, food, and dancing", category: "General" },
+    { word: "DANCE", hint: "Move your body to the beat", category: "General" },
+    { word: "LAUGH", hint: "What a good joke makes you do", category: "General" },
+    { word: "HEART", hint: "Pumps blood, also symbol of love", category: "General" },
+    { word: "BRAIN", hint: "Your body's control center", category: "General" },
+  ],
+  medium: [
+    // Naija (6-8 letters)
+    { word: "ANKARA", hint: "Bold prints, tailor's delight", category: "Naija" },
+    { word: "AMEBO", hint: "That neighbor who knows everybody's business", category: "Naija" },
+    { word: "OYINBO", hint: "What you call a foreigner", category: "Naija" },
+    { word: "WAHALA", hint: "No be small thing", category: "Naija" },
+    { word: "AFROBEAT", hint: "Fela's genre, gone global", category: "Naija" },
+    { word: "DASHIKI", hint: "Colorful traditional wear", category: "Naija" },
+    { word: "NOLLYWOOD", hint: "Nigeria's massive film industry", category: "Naija" },
+    { word: "OWAMBE", hint: "Big, colorful Naija party", category: "Naija" },
+    { word: "ASOEBI", hint: "Matching outfits worn to weddings", category: "Naija" },
+    { word: "MOIMOI", hint: "Steamed bean pudding, wrapped in leaves", category: "Naija" },
+    { word: "AKARA", hint: "Fried bean cake, breakfast favorite", category: "Naija" },
+    { word: "EGUSI", hint: "Melon seed soup", category: "Naija" },
+    { word: "DODO", hint: "Fried plantain, sweet and golden", category: "Naija" },
+    { word: "PUFFPUFF", hint: "Round, fried, sugary snack", category: "Naija" },
+    { word: "MALLAM", hint: "Respectful term for a northern trader", category: "Naija" },
+    { word: "MAMA", hint: "Affectionate term for an elder woman", category: "Naija" },
+    { word: "BROTHER", hint: "Common term for a close male friend", category: "Naija" },
+    { word: "SISTER", hint: "Common term for a close female friend", category: "Naija" },
+    { word: "CHOPLIFE", hint: "Naija slang for enjoying yourself", category: "Naija" },
+    // Knowledge / Journalism (6-9 letters)
+    { word: "PHILOSOPHY", hint: "Camus and Dostoevsky's playground", category: "Knowledge" },
+    { word: "ECONOMY", hint: "Naira exchange rate topic", category: "Knowledge" },
+    { word: "JOURNALIST", hint: "That's you, Jid", category: "Knowledge" },
+    { word: "BROADCAST", hint: "What Royal FM does daily", category: "Knowledge" },
+    { word: "HEADLINE", hint: "The catchy line at the top of a story", category: "Journalism" },
+    { word: "REPORTER", hint: "Someone who gathers and tells the news", category: "Journalism" },
+    { word: "BULLETIN", hint: "A short news update, often on radio", category: "Journalism" },
+    { word: "NEWSROOM", hint: "Where reporters and editors work together", category: "Journalism" },
+    { word: "INTERVIEW", hint: "A conversation to gather information", category: "Journalism" },
+    // Football (6-9 letters)
+    { word: "STADIUM", hint: "Where City plays at home", category: "Football" },
+    { word: "STRIKER", hint: "Position that scores goals", category: "Football" },
+    { word: "REFEREE", hint: "Blows the whistle, gets blamed anyway", category: "Football" },
+    { word: "MIDFIELD", hint: "The engine room of the pitch", category: "Football" },
+    { word: "DEFENDER", hint: "Stops the other team from scoring", category: "Football" },
+    { word: "SUBSTITUTE", hint: "Comes on to replace a tired player", category: "Football" },
+    { word: "TROPHY", hint: "What every team plays a season for", category: "Football" },
+    { word: "PENALTY", hint: "One-on-one shot from the spot", category: "Football" },
+    { word: "OFFSIDE", hint: "Controversial rule, always debated", category: "Football" },
+    { word: "DERBY", hint: "A match between two rival clubs", category: "Football" },
+    // Tech (7-9 letters)
+    { word: "GRADIENT", hint: "Smooth color transition, CSS term", category: "Tech" },
+    { word: "DATABASE", hint: "Where your hotel project lives", category: "Tech" },
+    { word: "ALGORITHM", hint: "Step-by-step instructions for a computer", category: "Tech" },
+    { word: "SOFTWARE", hint: "Programs that run on a computer", category: "Tech" },
+    { word: "HARDWARE", hint: "The physical parts of a computer", category: "Tech" },
+    { word: "INTERNET", hint: "The network connecting the whole world", category: "Tech" },
+    { word: "KEYBOARD", hint: "You type on this", category: "Tech" },
+    { word: "DASHBOARD", hint: "A screen showing your key data at a glance", category: "Tech" },
+    { word: "TEMPLATE", hint: "A reusable starting design", category: "Tech" },
+    // General (6-9 letters)
+    { word: "DEADLINE", hint: "Every reporter's best friend and enemy", category: "General" },
+    { word: "MICROPHONE", hint: "Your broadcast tool", category: "General" },
+    { word: "SUNSHINE", hint: "Bright light from the sky", category: "General" },
+    { word: "AIRPLANE", hint: "Bigger word for a flying machine", category: "General" },
+    { word: "BIRTHDAY", hint: "The day you were born, celebrated yearly", category: "General" },
+    { word: "HOLIDAY", hint: "A day off from work or school", category: "General" },
+    { word: "SUITCASE", hint: "Carries your clothes when you travel", category: "General" },
+    { word: "UMBRELLA", hint: "Keeps you dry when it rains", category: "General" },
+    { word: "SANDWICH", hint: "Bread with filling in between", category: "General" },
+    { word: "BUTTERFLY", hint: "Colorful insect that starts as a caterpillar", category: "General" },
+    { word: "ELEPHANT", hint: "Largest land animal, never forgets", category: "General" },
+    { word: "MOUNTAIN", hint: "Tall natural landform, hard to climb", category: "General" },
+    { word: "VILLAGE", hint: "Smaller than a town, tight-knit community", category: "General" },
+    { word: "JOURNEY", hint: "A trip from one place to another", category: "General" },
+    { word: "HARVEST", hint: "Time to gather crops from the farm", category: "General" },
+    { word: "WEDDING", hint: "Ceremony where two people get married", category: "General" },
+    { word: "STRANGER", hint: "Someone you've never met before", category: "General" },
+    { word: "SILENCE", hint: "The complete absence of sound", category: "General" },
+    { word: "WHISPER", hint: "To speak very softly", category: "General" },
+    { word: "THUNDER", hint: "The loud sound that follows lightning", category: "General" },
+    { word: "RAINBOW", hint: "Colorful arc that appears after rain", category: "General" },
+    { word: "CALENDAR", hint: "Tracks the days, weeks, and months", category: "General" },
+    { word: "BALANCE", hint: "Staying steady, or a bank account term", category: "General" },
+    { word: "COURAGE", hint: "Facing fear without backing down", category: "General" },
+    { word: "PATIENCE", hint: "The ability to wait calmly", category: "General" },
+    { word: "HONESTY", hint: "Telling the truth, even when it's hard", category: "General" },
+    { word: "KINDNESS", hint: "Being warm and generous to others", category: "General" },
+    { word: "STRENGTH", hint: "Physical or mental power", category: "General" },
+    { word: "FREEDOM", hint: "The state of being free", category: "General" },
+    { word: "JUSTICE", hint: "Fair treatment under the law", category: "General" },
+    { word: "PURPOSE", hint: "The reason something exists or is done", category: "General" },
+    { word: "SUNRISE", hint: "When the day begins", category: "General" },
+    { word: "SUNSET", hint: "When the day winds down", category: "General" },
+    { word: "HORIZON", hint: "Where the sky meets the earth", category: "General" },
+    { word: "COMPASS", hint: "Points you toward north", category: "General" },
+    { word: "MIRROR", hint: "Reflects your image back at you", category: "General" },
+    { word: "SHADOW", hint: "Dark shape cast when light is blocked", category: "General" },
+    { word: "TEXTURE", hint: "How something feels to the touch", category: "General" },
+    { word: "PATTERN", hint: "A repeated design or sequence", category: "General" },
+    { word: "PLASTIC", hint: "Common but harmful material for the environment", category: "General" },
+    { word: "CULTURE", hint: "Shared customs, arts, and beliefs of a people", category: "General" },
+    { word: "HISTORY", hint: "The record of past events", category: "General" },
+    { word: "FUTURE", hint: "What hasn't happened yet", category: "General" },
+    { word: "MEMORY", hint: "What you keep from the past", category: "General" },
+    { word: "WISDOM", hint: "Knowledge gained through experience", category: "General" },
+    { word: "HUMBLE", hint: "Not proud or arrogant", category: "General" },
+    { word: "GENUINE", hint: "Real, not fake", category: "General" },
+    { word: "VICTORY", hint: "The state of winning", category: "General" },
+    { word: "STRUGGLE", hint: "A hard effort against difficulty", category: "General" },
+    // More Food
+    { word: "PLANTAIN", hint: "Fried or boiled, a Naija side dish staple", category: "Food" },
+    { word: "CASSAVA", hint: "Root crop, ground into garri", category: "Food" },
+    { word: "PEANUT", hint: "Also called groundnut in Nigeria", category: "Food" },
+    { word: "COCONUT", hint: "Hard shell, sweet white flesh inside", category: "Food" },
+    { word: "PINEAPPLE", hint: "Spiky fruit, sweet and tangy", category: "Food" },
+    { word: "AVOCADO", hint: "Creamy green fruit, called pear in Naija", category: "Food" },
+    { word: "TOMATO", hint: "Base of most Nigerian stews", category: "Food" },
+    { word: "GINGER", hint: "Spicy root used in zobo and tea", category: "Food" },
+    { word: "CINNAMON", hint: "Sweet spice from tree bark", category: "Food" },
+    { word: "VANILLA", hint: "Common flavoring in baked goods", category: "Food" },
+    // More Football
+    { word: "TACKLE", hint: "Challenge to win the ball from an opponent", category: "Football" },
+    { word: "DRIBBLE", hint: "Moving the ball past defenders with close control", category: "Football" },
+    { word: "WHISTLE", hint: "What the referee blows to start or stop play", category: "Football" },
+    { word: "CHAMPION", hint: "The winner of the whole competition", category: "Football" },
+    { word: "RIVALRY", hint: "The intense competition between two clubs", category: "Football" },
+    { word: "TRANSFER", hint: "When a player moves from one club to another", category: "Football" },
+    { word: "ACADEMY", hint: "Where young players are trained and developed", category: "Football" },
+  ],
+  hard: [
+    // Naija slang (4-12 letters)
+    { word: "AGBERO", hint: "Motor park tough guy", category: "Naija" },
+    { word: "SAPA", hint: "The broke feeling, Naija slang", category: "Naija" },
+    { word: "JAPA", hint: "To relocate abroad, fast", category: "Naija" },
+    { word: "OMOLUABI", hint: "Yoruba term for a person of good character", category: "Naija" },
+    { word: "GBEDU", hint: "Naija slang for great music or a hit song", category: "Naija" },
+    { word: "SHAKARA", hint: "To show off or act proud", category: "Naija" },
+    { word: "GBOGBONISE", hint: "Traditional cure-all remedy", category: "Naija" },
+    { word: "KONGOSA", hint: "Gossip, chatting about others' business", category: "Naija" },
+    { word: "MUMU", hint: "Naija slang for a foolish person", category: "Naija" },
+    { word: "GYRATE", hint: "To dance energetically at a party", category: "Naija" },
+    { word: "OBIDIENT", hint: "2023 election movement supporter name", category: "Naija" },
+    // Philosophy / Psychology (8-13 letters)
+    { word: "ABSURDISM", hint: "Camus's philosophy of meaninglessness", category: "Philosophy" },
+    { word: "EXISTENTIALISM", hint: "Sartre and Camus's shared territory", category: "Philosophy" },
+    { word: "NIHILISM", hint: "The belief that life has no inherent meaning", category: "Philosophy" },
+    { word: "STOICISM", hint: "Ancient philosophy of enduring hardship calmly", category: "Philosophy" },
+    { word: "DIALECTIC", hint: "A method of argument through contradiction", category: "Philosophy" },
+    { word: "EPISTEMOLOGY", hint: "The study of knowledge itself", category: "Philosophy" },
+    { word: "COGNITIVE", hint: "Relating to thinking, as in 'bias'", category: "Psychology" },
+    { word: "DISSONANCE", hint: "Discomfort from holding conflicting beliefs", category: "Psychology" },
+    { word: "SURVIVORSHIP", hint: "The bias of only seeing the winners", category: "Psychology" },
+    { word: "AVERSION", hint: "Losses hurt more than gains feel good", category: "Psychology" },
+    { word: "ATTACHMENT", hint: "Psychology theory about bonds formed in childhood", category: "Psychology" },
+    { word: "HEURISTIC", hint: "A mental shortcut for making decisions", category: "Psychology" },
+    { word: "CONFIRMATION", hint: "The bias of favoring info that fits your view", category: "Psychology" },
+    { word: "ANCHORING", hint: "Bias of relying too heavily on the first info given", category: "Psychology" },
+    { word: "PROJECTION", hint: "Attributing your own feelings to someone else", category: "Psychology" },
+    // Economics (8-13 letters)
+    { word: "EXPECTED", hint: "Value you'd predict on average, in economics", category: "Economics" },
+    { word: "BEHAVIORAL", hint: "Economics that accounts for human irrationality", category: "Economics" },
+    { word: "INFLATION", hint: "Why garri costs more than last year", category: "Economics" },
+    { word: "OPPORTUNITY", hint: "The cost of what you give up to choose something", category: "Economics" },
+    { word: "SCARCITY", hint: "Limited resources, unlimited wants", category: "Economics" },
+    { word: "EQUILIBRIUM", hint: "Where supply meets demand", category: "Economics" },
+    { word: "DEVALUATION", hint: "When a currency loses value against others", category: "Economics" },
+    { word: "SUBSIDY", hint: "Government support to lower a price", category: "Economics" },
+    // Journalism (7-13 letters)
+    { word: "NARRATIVE", hint: "The story a journalist shapes", category: "Knowledge" },
+    { word: "EDITORIAL", hint: "Opinion-driven news writing", category: "Journalism" },
+    { word: "CREDIBILITY", hint: "What every reporter must protect", category: "Journalism" },
+    { word: "SOUNDBITE", hint: "Short clip pulled for broadcast", category: "Journalism" },
+    { word: "MULTIMEDIA", hint: "Writing across formats, Al Jazeera style", category: "Journalism" },
+    { word: "INVESTIGATIVE", hint: "Deep-digging reporting that uncovers truth", category: "Journalism" },
+    { word: "OBJECTIVITY", hint: "Reporting without personal bias", category: "Journalism" },
+    { word: "TRANSCRIPT", hint: "Written record of a spoken interview", category: "Journalism" },
+    // Personal / Tech (6-11 letters)
+    { word: "DECODE", hint: "Jid's own content brand", category: "Personal" },
+    { word: "SERVERLESS", hint: "Cloud computing without managing your own servers", category: "Tech" },
+    { word: "DEPLOYMENT", hint: "Pushing your code live for the world to see", category: "Tech" },
+    { word: "REPOSITORY", hint: "Where your code lives on GitHub", category: "Tech" },
+    // More Naija slang / culture
+    { word: "OMOLANGIDI", hint: "Doll-like, said of a pretty child", category: "Naija" },
+    { word: "GBASGBOS", hint: "Naija slang for chaos or a heated exchange", category: "Naija" },
+    { word: "KPAKANDO", hint: "Slang for something fake or low quality", category: "Naija" },
+    { word: "OLOSHO", hint: "Naija slang, informal term for a promiscuous person", category: "Naija" },
+    { word: "OLORUN", hint: "Yoruba word meaning God", category: "Naija" },
+    { word: "CHINEKE", hint: "Igbo word meaning God", category: "Naija" },
+    { word: "ORISHA", hint: "A deity in Yoruba traditional religion", category: "Naija" },
+    { word: "TALAKAWA", hint: "Hausa term for the common people", category: "Naija" },
+    { word: "EGUNGUN", hint: "Yoruba masquerade festival figure", category: "Naija" },
+    { word: "DURBAR", hint: "Colorful horse-riding festival in the north", category: "Naija" },
+    // More Philosophy / Psychology
+    { word: "DETERMINISM", hint: "The idea that all events are pre-caused", category: "Philosophy" },
+    { word: "RELATIVISM", hint: "The view that truth depends on perspective", category: "Philosophy" },
+    { word: "UTILITARIANISM", hint: "Ethics focused on the greatest good for the most", category: "Philosophy" },
+    { word: "PHENOMENOLOGY", hint: "The study of structures of experience", category: "Philosophy" },
+    { word: "METAPHYSICS", hint: "Branch of philosophy about the nature of reality", category: "Philosophy" },
+    { word: "RATIONALIZATION", hint: "Justifying behavior with logical-sounding reasons", category: "Psychology" },
+    { word: "GASLIGHTING", hint: "Making someone doubt their own perception of reality", category: "Psychology" },
+    { word: "RESILIENCE", hint: "The ability to recover quickly from difficulty", category: "Psychology" },
+    { word: "INTROSPECTION", hint: "Examining your own thoughts and feelings", category: "Psychology" },
+    { word: "PERCEPTION", hint: "The way you interpret sensory information", category: "Psychology" },
+    { word: "MOTIVATION", hint: "The reason behind your actions", category: "Psychology" },
+    { word: "SUBCONSCIOUS", hint: "The part of the mind you're not actively aware of", category: "Psychology" },
+    // More Economics
+    { word: "MONOPOLY", hint: "When one company controls the entire market", category: "Economics" },
+    { word: "RECESSION", hint: "A period of economic decline", category: "Economics" },
+    { word: "DIVERSIFY", hint: "Spreading investment risk across assets", category: "Economics" },
+    { word: "LIQUIDITY", hint: "How easily an asset converts to cash", category: "Economics" },
+    { word: "ARBITRAGE", hint: "Profiting from price differences across markets", category: "Economics" },
+    // More Journalism
+    { word: "SENSATIONALISM", hint: "Exaggerating stories to provoke reaction", category: "Journalism" },
+    { word: "FACTCHECK", hint: "Verifying claims before they're published", category: "Journalism" },
+    { word: "ANCHORPERSON", hint: "The main presenter of a news broadcast", category: "Journalism" },
+    { word: "CORRESPONDENT", hint: "A reporter based in a specific location or beat", category: "Journalism" },
+    { word: "EMBARGO", hint: "A hold placed on releasing a story until a set time", category: "Journalism" },
+  ],
+};
+
+const KEY_ROWS = [
+  ["Q","W","E","R","T","Y","U","I","O","P"],
+  ["A","S","D","F","G","H","J","K","L"],
+  ["ENTER","Z","X","C","V","B","N","M","BACK"],
+];
+
+let state = {
+  target: "",
+  hint: "",
+  category: "",
+  guesses: [],
+  currentGuess: "",
+  maxGuesses: 6,
+  gameOver: false,
+  streak: parseInt(localStorage.getItem('wn_streak') || '0'),
+  played: parseInt(localStorage.getItem('wn_played') || '0'),
+  idleTimer: null,
+  bonusHintShown: false,
+};
+
+const IDLE_HINT_DELAY = 15000; // 15s of no input before bonus hint appears
+
+const boardEl = document.getElementById('board');
+const keyboardEl = document.getElementById('keyboard');
+const hintText = document.getElementById('hintText');
+const catTag = document.getElementById('catTag');
+const messageEl = document.getElementById('message');
+const newGameBtn = document.getElementById('newGameBtn');
+const revealWordEl = document.getElementById('revealWord');
+const difficultySelect = document.getElementById('difficulty');
+const lengthFilterSelect = document.getElementById('lengthFilter');
+const seeAnswerBtn = document.getElementById('seeAnswerBtn');
+const actionRow = document.getElementById('actionRow');
+
+function getPool() {
+  const diff = difficultySelect.value;
+  const lenFilter = lengthFilterSelect.value;
+  let pool = WORD_BANK[diff];
+  if (lenFilter !== 'any') {
+    if (lenFilter === '7') {
+      pool = pool.filter(w => w.word.length >= 7);
+    } else {
+      pool = pool.filter(w => w.word.length === parseInt(lenFilter));
+    }
+  }
+  if (pool.length === 0) pool = WORD_BANK[diff]; // fallback if filter empties it
+  return pool;
+}
+
+function pickWord() {
+  const pool = getPool();
+  const entry = pool[Math.floor(Math.random() * pool.length)];
+  return entry;
+}
+
+function startGame() {
+  const entry = pickWord();
+  state.target = entry.word.toUpperCase();
+  state.hint = entry.hint;
+  state.category = entry.category;
+  state.guesses = [];
+  state.currentGuess = "";
+  state.gameOver = false;
+  state.bonusHintShown = false;
+
+  hintText.textContent = state.hint;
+  hintText.classList.remove('bonus');
+  catTag.textContent = state.category;
+  newGameBtn.classList.remove('show');
+  revealWordEl.classList.remove('show');
+  seeAnswerBtn.classList.remove('show');
+  seeAnswerBtn.disabled = false;
+  seeAnswerBtn.style.opacity = '';
+  seeAnswerBtn.style.cursor = '';
+  actionRow.classList.remove('show');
+
+  renderBoard();
+  renderKeyboard();
+  updateStats();
+  resetIdleTimer();
+}
+
+function resetIdleTimer() {
+  clearTimeout(state.idleTimer);
+  if (state.gameOver || state.bonusHintShown) return;
+  state.idleTimer = setTimeout(showBonusHint, IDLE_HINT_DELAY);
+}
+
+function showBonusHint() {
+  if (state.gameOver || state.bonusHintShown) return;
+  state.bonusHintShown = true;
+  const firstLetter = state.target[0];
+  const lenNote = `${state.target.length} letters, starts with "${firstLetter}"`;
+  hintText.textContent = `${state.hint} — (${lenNote})`;
+  hintText.classList.add('bonus');
+  showMessage('Bonus hint unlocked', 1400);
+}
+
+function computeTileSize(wordLen) {
+  // Available width: viewport minus body padding (16px each side), capped at board max-width (480px)
+  const bodyPadding = 32;
+  const viewportWidth = Math.min(window.innerWidth - bodyPadding, 480);
+  const gap = wordLen > 12 ? 2 : (wordLen > 8 ? 4 : 6);
+  const totalGapWidth = gap * (wordLen - 1);
+  const rawSize = (viewportWidth - totalGapWidth) / wordLen;
+  // Clamp so tiles never get too big on short words; floor is low enough that even
+  // 15-letter words fit on a 320px phone without overflowing.
+  const size = Math.max(16, Math.min(46, Math.floor(rawSize)));
+  const fontSize = Math.max(9, Math.floor(size * 0.42));
+  return { size, gap, fontSize };
+}
+
+function applyTileSize(wordLen) {
+  const { size, gap, fontSize } = computeTileSize(wordLen);
+  document.documentElement.style.setProperty('--tile-size', `${size}px`);
+  document.documentElement.style.setProperty('--tile-gap', `${gap}px`);
+  document.documentElement.style.setProperty('--tile-font', `${fontSize}px`);
+}
+
+function renderBoard() {
+  boardEl.innerHTML = "";
+  const wordLen = state.target.length;
+  applyTileSize(wordLen);
+  for (let r = 0; r < state.maxGuesses; r++) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    for (let c = 0; c < wordLen; c++) {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.id = `tile-${r}-${c}`;
+      row.appendChild(tile);
+    }
+    boardEl.appendChild(row);
+  }
+  updateCurrentRow();
+}
+
+// Recalculate tile size if the window resizes or rotates (mobile orientation change)
+window.addEventListener('resize', () => {
+  if (state.target) applyTileSize(state.target.length);
+});
+
+function updateCurrentRow() {
+  const r = state.guesses.length;
+  if (r >= state.maxGuesses) return;
+  const wordLen = state.target.length;
+  for (let c = 0; c < wordLen; c++) {
+    const tile = document.getElementById(`tile-${r}-${c}`);
+    if (!tile) continue;
+    const letter = state.currentGuess[c] || "";
+    tile.textContent = letter;
+    tile.classList.toggle('filled', !!letter);
+  }
+}
+
+function renderKeyboard() {
+  keyboardEl.innerHTML = "";
+  KEY_ROWS.forEach(row => {
+    const krow = document.createElement('div');
+    krow.className = 'krow';
+    row.forEach(k => {
+      const btn = document.createElement('button');
+      btn.className = 'key' + (k === 'ENTER' || k === 'BACK' ? ' wide' : '');
+      btn.textContent = k === 'BACK' ? '⌫' : (k === 'ENTER' ? 'Enter' : k);
+      btn.dataset.key = k;
+      btn.addEventListener('click', () => handleKey(k));
+      krow.appendChild(btn);
+    });
+    keyboardEl.appendChild(krow);
+  });
+}
+
+function showMessage(msg, duration = 1400) {
+  messageEl.textContent = msg;
+  messageEl.classList.add('show');
+  setTimeout(() => messageEl.classList.remove('show'), duration);
+}
+
+function handleKey(k) {
+  if (state.gameOver) return;
+  const wordLen = state.target.length;
+  resetIdleTimer();
+
+  if (k === 'BACK') {
+    state.currentGuess = state.currentGuess.slice(0, -1);
+    updateCurrentRow();
+    return;
+  }
+
+  if (k === 'ENTER') {
+    if (state.currentGuess.length !== wordLen) {
+      showMessage(`Word must be ${wordLen} letters`);
+      shakeCurrentRow();
+      return;
+    }
+    submitGuess();
+    return;
+  }
+
+  if (state.currentGuess.length < wordLen && /^[A-Z]$/.test(k)) {
+    state.currentGuess += k;
+    updateCurrentRow();
+  }
+}
+
+function shakeCurrentRow() {
+  const r = state.guesses.length;
+  const wordLen = state.target.length;
+  for (let c = 0; c < wordLen; c++) {
+    const tile = document.getElementById(`tile-${r}-${c}`);
+    if (tile) {
+      tile.style.animation = 'none';
+      void tile.offsetWidth;
+      tile.style.transform = 'translateX(-4px)';
+      setTimeout(() => tile.style.transform = '', 120);
+    }
+  }
+}
+
+function submitGuess() {
+  const guess = state.currentGuess;
+  const target = state.target;
+  const wordLen = target.length;
+  const r = state.guesses.length;
+
+  const result = scoreGuess(guess, target);
+
+  // Reveal with adire-style staggered flip
+  for (let c = 0; c < wordLen; c++) {
+    const tile = document.getElementById(`tile-${r}-${c}`);
+    setTimeout(() => {
+      tile.classList.add('flip');
+      setTimeout(() => {
+        tile.classList.add(result[c]);
+      }, 275); // mid-flip color change
+    }, c * 180);
+  }
+
+  state.guesses.push(guess);
+  state.currentGuess = "";
+
+  setTimeout(() => {
+    updateKeyboardColors(guess, result);
+
+    if (guess === target) {
+      state.gameOver = true;
+      clearTimeout(state.idleTimer);
+      state.streak += 1;
+      state.played += 1;
+      localStorage.setItem('wn_streak', state.streak);
+      localStorage.setItem('wn_played', state.played);
+      updateStats();
+      showMessage(pickWinMessage(state.guesses.length), 2200);
+      actionRow.classList.add('show');
+    } else if (state.guesses.length >= state.maxGuesses) {
+      state.gameOver = true;
+      clearTimeout(state.idleTimer);
+      state.streak = 0;
+      state.played += 1;
+      localStorage.setItem('wn_streak', 0);
+      localStorage.setItem('wn_played', state.played);
+      updateStats();
+      showMessage("Out of guesses — no wahala, see the answer below", 2200);
+      seeAnswerBtn.classList.add('show');
+      actionRow.classList.add('show');
+    } else {
+      updateCurrentRow();
+      resetIdleTimer();
+    }
+  }, wordLen * 180 + 300);
+}
+
+function pickWinMessage(guessCount) {
+  const messages = {
+    1: "Incredible! First try! 🔥",
+    2: "Amazing! 🎉",
+    3: "Great job! 👏",
+    4: "Nice one! 👍",
+    5: "Phew, got there! 😅",
+    6: "Just in time! 😮‍💨",
+  };
+  return messages[guessCount] || "You got it!";
+}
+
+function scoreGuess(guess, target) {
+  const result = new Array(target.length).fill('absent');
+  const targetArr = target.split('');
+  const guessArr = guess.split('');
+  const used = new Array(target.length).fill(false);
+
+  // First pass: correct positions
+  for (let i = 0; i < guessArr.length; i++) {
+    if (guessArr[i] === targetArr[i]) {
+      result[i] = 'correct';
+      used[i] = true;
+    }
+  }
+  // Second pass: present but wrong position
+  for (let i = 0; i < guessArr.length; i++) {
+    if (result[i] === 'correct') continue;
+    const idx = targetArr.findIndex((ch, j) => ch === guessArr[i] && !used[j]);
+    if (idx !== -1) {
+      result[i] = 'present';
+      used[idx] = true;
+    }
+  }
+  return result;
+}
+
+function updateKeyboardColors(guess, result) {
+  const priority = { absent: 0, present: 1, correct: 2 };
+  guess.split('').forEach((letter, i) => {
+    const btn = keyboardEl.querySelector(`[data-key="${letter}"]`);
+    if (!btn) return;
+    const current = btn.dataset.state || 'absent';
+    const currentPriority = priority[current] ?? -1;
+    const newState = result[i];
+    if (priority[newState] > currentPriority || !btn.dataset.state) {
+      btn.dataset.state = newState;
+      btn.classList.remove('correct', 'present', 'absent');
+      btn.classList.add(newState);
+    }
+  });
+}
+
+function updateStats() {
+  document.getElementById('streakVal').textContent = state.streak;
+  document.getElementById('playedVal').textContent = state.played;
+}
+
+// Physical keyboard support
+document.addEventListener('keydown', (e) => {
+  if (state.gameOver) return;
+  const key = e.key.toUpperCase();
+  if (key === 'ENTER') handleKey('ENTER');
+  else if (key === 'BACKSPACE') handleKey('BACK');
+  else if (/^[A-Z]$/.test(key)) handleKey(key);
+});
+
+newGameBtn.addEventListener('click', startGame);
+difficultySelect.addEventListener('change', startGame);
+lengthFilterSelect.addEventListener('change', startGame);
+
+document.getElementById('refreshBtn').addEventListener('click', () => {
+  // Skipping counts as neither a win nor a loss — streak is untouched.
+  // If mid-game and not yet solved, just quietly move to a fresh word.
+  startGame();
+  showMessage('New word loaded', 1000);
+});
+
+seeAnswerBtn.addEventListener('click', () => {
+  revealWordEl.innerHTML = `The word was <b>${state.target}</b>`;
+  revealWordEl.classList.add('show');
+  seeAnswerBtn.classList.add('show'); // stays visible but...
+  seeAnswerBtn.disabled = true;
+  seeAnswerBtn.style.opacity = '0.4';
+  seeAnswerBtn.style.cursor = 'default';
+});
+
+startGame();
+</script>
+
+</body>
+</html>
