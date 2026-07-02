@@ -307,6 +307,19 @@
   .reveal-word.show { display: block; }
   .reveal-word b { color: var(--gold); font-family: 'Space Grotesk', sans-serif; }
 
+  .footer-credit {
+    margin-top: 36px;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.03em;
+  }
+  .footer-credit b {
+    color: var(--gold);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .tile.flip, .tile.filled { animation: none !important; }
   }
@@ -366,6 +379,8 @@
 <div class="reveal-word" id="revealWord"></div>
 
 <div class="message" id="message"></div>
+
+<div class="footer-credit">Built with 🧡 by <b>JID</b></div>
 
 <script>
 // WordNaija — Expanded word bank (hundreds of words)
